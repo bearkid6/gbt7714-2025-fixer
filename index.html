@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+  <title>GB/T 7714—2025 参考文献国标体检</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <p class="eyebrow">纯本地 · 零上传 · 可离线</p>
+      <h1>GB/T 7714—2025 参考文献国标体检</h1>
+      <p class="lead">面向用 Word / WPS 写论文的高校毕业生和中文期刊作者。粘贴参考文献后逐条体检；「一键修复」只生成建议，必须看 Diff 并确认后才会写入输出区。</p>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="banner" id="rule-banner">
+      <strong>规则核对日期 2026-12-24。</strong>
+      全国标准信息公共服务平台记录：GB/T 7714-2025《信息与文献 参考文献著录规则》，2025-12-02 发布，2026-07-01 实施，现行，全部代替 GB/T 7714-2015，推荐性国家标准，非等效采用 ISO 690:2021。官方平台因版权不提供可引用全文。
+      标点宽度存在争议，本页不把它写成「国标明文规定全部全角」。默认采用「流传示例所呈现的混合宽度」，可随时切换。详见页脚与 README。
+    </section>
+
+    <section class="panel">
+      <h2>1. 选择规则</h2>
+      <div class="grid-3">
+        <label>标准版本
+          <select id="standard">
+            <option value="2025" selected>GB/T 7714—2025</option>
+            <option value="2015">GB/T 7714—2015</option>
+          </select>
+        </label>
+        <label>标点宽度方案
+          <select id="scheme">
+            <option value="mixed-circulated" selected>流传示例所呈现的混合宽度（2025 默认）</option>
+            <option value="fullwidth-2025-common">常见 2025 解读（全角化结构标点）</option>
+            <option value="halfwidth-2015">2015 半角方案</option>
+            <option value="journal-zh-full-en-half">期刊自称方案（中文全角 / 英文半角）</option>
+          </select>
+        </label>
+        <label>西文责任者姓
+          <select id="surname">
+            <option value="initial-cap" selected>2025：首字母大写（Einstein A）</option>
+            <option value="all-caps">2015：全部大写（EINSTEIN A）</option>
+          </select>
+        </label>
+      </div>
+      <p class="hint" id="scheme-hint"></p>
+      <div class="row">
+        <label class="file-btn">导入高校自定义 JSON
+          <input type="file" id="rules-file" accept="application/json,.json">
+        </label>
+        <button type="button" id="export-rules">导出当前规则 JSON</button>
+        <a class="text-link" href="examples/custom-rules.json" download>下载示例 JSON</a>
+        <a class="text-link" href="docs/CUSTOM-RULES.md">字段说明</a>
+      </div>
+      <p class="hint" id="custom-rule-status">当前使用内置规则。自定义 JSON 只在本机读取，不会上传。</p>
+    </section>
+
+    <section class="panel">
+      <h2>2. 粘贴或导入参考文献</h2>
+      <p class="hint">支持 1–200 条纯文本，以及 BibTeX、RIS。可识别 [J]、[M]、[D]、[C]、[N]、[R]、[S]、[P]、[EB/OL]、[J/OL]、[PP] 等标识。数据只留在浏览器。</p>
+      <textarea id="input" rows="12" placeholder="把知网 / 万方 / Word 里的参考文献整段粘贴到这里。例如：&#10;[1]李娇,赵瑞雪,孙坦,等.知识图谱: 面向科技文献的构建技术与应用实践[M].电子工业出版社:2023.&#10;[2]HINTON G E, SALAKHUTDINOV R R. Reducing the dimensionality of data with neural networks[J]. Science, 2006, 313(5786): 504-507."></textarea>
+      <div class="row">
+        <button type="button" class="primary" id="btn-check">开始体检</button>
+        <button type="button" id="btn-sample">填入示例（含知网式半角）</button>
+        <label class="file-btn">导入 .bib / .ris / .txt
+          <input type="file" id="ref-file" accept=".bib,.ris,.txt,text/plain">
+        </label>
+        <button type="button" id="btn-clear">清空</button>
+      </div>
+      <p class="hint" id="parse-status"></p>
+    </section>
+
+    <section class="panel" id="result-panel" hidden>
+      <div class="result-head">
+        <h2>3. 体检结果与修复建议</h2>
+        <div class="stats" id="stats"></div>
+      </div>
+      <p class="hint">输出区在你接受之前保持原文。缺出版地等字段只提示，不会猜着补。解析不确定的条目会标「需人工确认」。</p>
+      <div class="row">
+        <button type="button" class="primary" id="btn-suggest">生成一键修复建议</button>
+        <button type="button" id="btn-accept-all">全部接受建议…</button>
+        <button type="button" id="btn-copy-text">复制纯文本</button>
+        <button type="button" id="btn-copy-html">复制悬挂缩进 HTML（Word/WPS）</button>
+      </div>
+      <div id="cards"></div>
+    </section>
+
+    <section class="panel">
+      <h2>4. 输出区（未接受前为原文）</h2>
+      <textarea id="output" rows="10" readonly></textarea>
+    </section>
+
+    <section class="panel docs">
+      <h2>依据、争议与局限</h2>
+      <ul>
+        <li>官方记录：<a href="https://openstd.samr.gov.cn/bzgk/gb/newGbInfo?hcno=C6CE52E55AC09B9C79A20AEA77CEDD14">国家标准全文公开系统</a>；<a href="https://std.sacinfo.org.cn/gnoc/queryItemInfoPlat?projectId=1014297&amp;type=GB_INFO">全国标准信息公共服务平台</a>。核对日期 2026-12-24。</li>
+        <li>西文个人责任者：流传 2025 文本 7.1.1 写姓全部著录、首字母大写，示例 Einstein A、Williams-Ellis A、De Morgan A。2015 流传文本常见写法是姓全大写。</li>
+        <li>标点宽度：一份流传 2025 PDF 附录 B 示例里，中文作者逗号、副题名冒号呈全角；出版地后冒号、出版年前逗号呈半角且后面有空格。第 6.2 条列举符号时逗号、冒号、分号、圆括号写成全角字形，句点和方括号是半角，但条文没有写「宽度」。二手资料说法不一。</li>
+        <li>「知网假 2025」据第三方 2026-10-23 文章的实测描述：弹窗标签写 GB/T 7714-2025，复制结果仍可能是半角逗号/冒号、圆点后无空格、英文作者姓全大写、图书和学位论文常缺出版地。本工具作者未在 2026-12-24 复核知网，界面可能已变化，以你实际复制内容为准。</li>
+        <li>本工具按规则做形式体检，不能代替学校模板、期刊投稿须知或标准原文。著者-出版年制、自动补全出版地、知网登录抓取均不在第一版范围。</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="wrap foot">
+    <p>MIT License · 数据不出浏览器 · 建议以学校或期刊最新模板为准</p>
+  </footer>
+
+  <dialog id="confirm-all">
+    <form method="dialog">
+      <h3>确认全部接受？</h3>
+      <p id="confirm-all-text">将把所有尚未拒绝的建议写入输出区。缺字段条目仍可能需要手工补全。</p>
+      <div class="row">
+        <button value="ok" class="primary">确认全部接受</button>
+        <button value="cancel">取消</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="js/engine.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

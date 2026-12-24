@@ -1,0 +1,15 @@
+{
+  "name": "示例：仍要求 2015 版的院系",
+  "standard": "2015",
+  "punctuationScheme": "halfwidth-2015",
+  "checkPublicationPlace": true,
+  "checkJournalVolumeIssuePages": true,
+  "checkOnlineAccess": true,
+  "checkCitationDateForEb": true,
+  "authorTruncation": true,
+  "maxAuthorsListed": 3,
+  "westernSurnameStyle": "all-caps",
+  "spaceAfterDot": true,
+  "checkNumbering": true,
+  "requireTypeTag": false
+}
