@@ -327,6 +327,45 @@ assert("custom unknown keys recorded", E.parseCustomRules('{"standard":"2025","f
 assert("merge keeps defaults", E.mergeRules(r2025, { checkPublicationPlace: false }).spaceAfterDot === true);
 assert("sample file readable", readFileSync(join(root, "examples/custom-rules.json"), "utf8").indexOf("punctuationScheme") >= 0);
 
+// --- regression: mixed scheme English subtitle colon ---
+const enBook = "[6] Abadia O M, Conkey M W, McDonald J. Deep-time images in the age of globalization: rock art in the 21 st century[M/OL]. Springer Cham, 2024. https://doi.org/10.1007/978-3-031-54638-9.";
+const enBookCheck = E.checkEntry(enBook, r2025);
+const enBookSug = E.suggestFix(enBook, r2025);
+assert("mixed english subtitle colon not flagged", !codes(enBookCheck).includes("punct-subtitle-colon"), codes(enBookCheck).join(","));
+assert("mixed english subtitle stays halfwidth space", enBookSug.suggested.indexOf("globalization: rock art") >= 0, enBookSug.suggested);
+assert("mixed english subtitle not fullwidth", enBookSug.suggested.indexOf("globalization：") < 0, enBookSug.suggested);
+assert("death by theory halfwidth accepted", !codes(E.checkEntry("[1] Praetzellis A. Death by theory: a tale of mystery and archaeological theory[M]. London: Press, 2011.", r2025)).includes("punct-subtitle-colon"));
+assert("chinese subtitle still fullwidth under mixed", codes(E.checkEntry("[1] 张三. 题名: 副题名[M]. 南京: 江苏古籍出版社, 2002.", r2025)).includes("punct-subtitle-colon"));
+assert("chinese subtitle suggest fullwidth", E.suggestFix("[1] 张三. 题名: 副题名[M]. 南京: 江苏古籍出版社, 2002.", r2025).suggested.indexOf("题名：副题名") >= 0);
+
+// --- regression: publication place detection ---
+assert("Springer Cham counts as place", E.parseEntry(enBook).restInfo.place === "Cham", String(E.parseEntry(enBook).restInfo.place));
+assert("Springer Cham no missing-place note", !enBookSug.notes.some((n) => n.indexOf("出版地") >= 0), enBookSug.notes.join(" "));
+assert("Springer Cham does not flag URL colon as place colon", !codes(enBookCheck).includes("punct-place-colon"), codes(enBookCheck).join(","));
+assert("print Springer Cham not missing place", !codes(E.checkEntry("[1] Abadia O M. Deep-time images: rock art[M]. Springer Cham, 2024.", r2025)).includes("missing-place"));
+assert("leading English place without colon", E.parseEntry("[1] Smith J. A book title here[M]. New York Crown, 1961.").restInfo.place === "New York");
+assert("S.l. counts as place marker", !!E.parseEntry("[1] Praetzellis A. Death by theory: a tale[M]. [S.l.]: Rowman & Littlefield, 2011.").restInfo.place);
+assert("cnki publisher colon year still missing place", codes(E.checkEntry("[1]李娇,赵瑞雪,孙坦,等.知识图谱: 面向科技文献的构建技术与应用实践[M].电子工业出版社:2023.", r2025)).includes("missing-place"));
+assert("thesis school only still missing place", codes(E.checkEntry("[3]王博林.基于深度学习的化工危险品知识图谱构建技术研究[D].合肥学院,2023.", r2025)).includes("missing-place"));
+assert("missing place note remains for cnki book", E.suggestFix("[1]李娇.知识图谱[M].电子工业出版社:2023.", r2025).notes.some((n) => n.indexOf("出版地") >= 0));
+
+// --- regression: sequence-number space is not a format error ---
+const tightNo = "[5]张伯伟. 全唐五代诗格汇考[M]. 南京: 江苏古籍出版社, 2002: 288.";
+const tightCheck = E.checkEntry(tightNo, r2025);
+const tightSug = E.suggestFix(tightNo, r2025);
+assert("tight number otherwise ok", tightCheck.status === "ok", tightCheck.status + " " + codes(tightCheck).join(","));
+assert("tight number not rewritten just for space", tightSug.suggested === tightNo, tightSug.suggested);
+assert("tight number changed false", tightSug.changed === false);
+
+// --- regression: uncertain entries stay out of accept-all ---
+const ebUncertain = "[4]全国标准信息公共服务平台[EB/OL].https://std.samr.gov.cn.";
+const ebCheck = E.checkEntry(ebUncertain, r2025);
+const ebSug = E.suggestFix(ebUncertain, r2025);
+assert("eb sample needs review", ebCheck.status === "review", ebCheck.status);
+assert("uncertain reviewOnly true", ebSug.reviewOnly === true);
+assert("uncertain still has diffable suggestion", typeof ebSug.suggested === "string" && ebSug.suggested.length > 0);
+assert("no-type reviewOnly true", E.suggestFix("这是一条没有类型标识也很难拆的文字", r2025).reviewOnly === true);
+
 if (failed) {
   console.error("FAILED " + failed + " / " + (passed + failed));
   failures.forEach((f) => console.error(" - " + f));

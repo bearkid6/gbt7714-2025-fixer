@@ -20,7 +20,7 @@
       id: "mixed-circulated",
       label: "流传示例所呈现的混合宽度",
       authorComma: "zh-full-en-half",
-      subtitleColon: "full",
+      subtitleColon: "zh-full-en-half",
       placeColon: "half-space",
       yearComma: "half-space",
       volumeComma: "half-space",
@@ -154,6 +154,7 @@
     masked = masked.replace(/\bDOI\s*[:：]\s*\S+/gi, stash);
     masked = masked.replace(/\b10\.\d{4,9}\/[^\s]+/g, stash);
     masked = masked.replace(/\b(?:www\.)[^\s]+/gi, stash);
+    masked = masked.replace(/\[(?:S\.\s*l\.|s\.\s*n\.|出版地不详|出版者不详)\]/gi, stash);
     return { masked: masked, slots: slots };
   }
 
@@ -447,6 +448,91 @@
     }).join("");
   }
 
+  var KNOWN_PLACES = [
+    "New York", "Los Angeles", "San Francisco", "Hong Kong", "Mexico City", "Cape Town",
+    "Washington", "Philadelphia", "Cambridge", "Oxford", "London", "Boston", "Chicago",
+    "Singapore", "Berlin", "Paris", "Tokyo", "Sydney", "Toronto", "Amsterdam", "Cham",
+    "Chichester", "Hoboken", "Princeton", "Berkeley", "Stanford", "Ithaca", "Ann Arbor",
+    "北京", "上海", "南京", "武汉", "广州", "天津", "重庆", "西安", "成都", "杭州", "合肥",
+    "长沙", "沈阳", "哈尔滨", "长春", "济南", "青岛", "大连", "厦门", "福州", "昆明", "兰州",
+    "郑州", "南昌", "太原", "石家庄", "南宁", "海口", "贵阳", "银川", "西宁", "乌鲁木齐",
+    "呼和浩特", "拉萨", "台北", "香港", "澳门", "金陵", "芒市"
+  ];
+
+  function escapeRegExp(s) {
+    return String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+
+  function findKnownPlace(segment, fromEnd) {
+    var text = String(segment || "").trim();
+    var cities = KNOWN_PLACES.slice().sort(function (a, b) { return b.length - a.length; });
+    for (var i = 0; i < cities.length; i++) {
+      var city = cities[i];
+      var re = fromEnd
+        ? new RegExp("(?:^|[\\s,，])(" + escapeRegExp(city) + ")$", "i")
+        : new RegExp("^(" + escapeRegExp(city) + ")(?:[\\s,，]|$)", "i");
+      var m = text.match(re);
+      if (m) return m[1];
+    }
+    return null;
+  }
+
+  function publicationSegment(text) {
+    var prot = maskProtected(text);
+    var cleaned = prot.masked
+      .replace(/\b(?:19|20)\d{2}-\d{2}-\d{2}\b/g, " ")
+      .replace(/\[(?:19|20)\d{2}-\d{2}-\d{2}\]/g, " ");
+    var yearM = cleaned.match(/^(.*?)[,，]\s*((?:19|20)\d{2})\b/);
+    if (yearM) return unmask(yearM[1], prot.slots).replace(/\u0000P\d+\u0000/g, "").trim();
+    var yearOnly = cleaned.match(/^(.*?)(?:19|20)\d{2}\b/);
+    return yearOnly ? unmask(yearOnly[1], prot.slots).replace(/\u0000P\d+\u0000/g, "").trim() : unmask(cleaned, prot.slots).trim();
+  }
+
+  function detectPublicationPlace(text, info) {
+    var raw = String(text || "");
+    var unknown = raw.match(/\[(?:\s*出版地不详|S\.\s*l\.|Sl\.\.?)\]/i);
+    if (unknown) {
+      info.place = unknown[0];
+    }
+    var placeM = raw.match(/(?:^|[\.。]\s*)([^:：\[\.]{1,40})\s*[:：]\s*([^,，]{1,80})\s*[,，]\s*((?:19|20)\d{2}|\[?\d{4}\]?)/);
+    if (placeM && !/https?/i.test(placeM[1]) && !/^\d+$/.test(placeM[1].trim())) {
+      info.place = placeM[1].trim();
+      info.publisher = placeM[2].trim();
+      if (!info.year) info.year = placeM[3];
+      return;
+    }
+    var unknownColon = raw.match(/(\[(?:\s*出版地不详|S\.\s*l\.|Sl\.\.?)\])\s*[:：]\s*([^,，]{1,80})\s*[,，]\s*((?:19|20)\d{2})/i);
+    if (unknownColon) {
+      info.place = unknownColon[1];
+      info.publisher = unknownColon[2].trim();
+      if (!info.year) info.year = unknownColon[3];
+      return;
+    }
+    var segment = publicationSegment(raw);
+    if (!segment) return;
+    if (/(出版社|大学|学院|书局|书店)/.test(segment) && !/[:：]/.test(segment)) {
+      info.publisher = segment.replace(/^.*[\.。]\s*/, "").trim();
+      return;
+    }
+    var lead = findKnownPlace(segment, false);
+    if (lead && segment.length > lead.length + 1) {
+      info.place = lead;
+      info.publisher = segment.slice(segment.toLowerCase().indexOf(lead.toLowerCase()) + lead.length).replace(/^[\s,，]+/, "").trim();
+      return;
+    }
+    var trail = findKnownPlace(segment, true);
+    if (trail && segment.length > trail.length) {
+      info.place = trail;
+      info.publisher = segment.slice(0, segment.length - trail.length).replace(/[\s,，]+$/, "").trim();
+      return;
+    }
+    var noPlace = raw.match(/(?:^|[\.。]\s*)([^,，:：]{2,40}(?:出版社|大学|学院|书局|书店|Press|University|Publishers?))\s*[:：,，]\s*((?:19|20)\d{2})/i);
+    if (noPlace) {
+      info.publisher = noPlace[1].trim();
+      if (!info.year) info.year = noPlace[2];
+    }
+  }
+
   function parseRest(rest, typeInfo) {
     var text = String(rest || "").trim();
     var prot = maskProtected(text);
@@ -492,18 +578,7 @@
         }
       }
     }
-    var placeM = text.match(/(?:^|[\.。]\s*)([^:：\[\.]{1,30})\s*[:：]\s*([^,，]{1,60})\s*[,，]\s*((?:19|20)\d{2}|\[?\d{4}\]?)/);
-    if (placeM && !/https?/i.test(placeM[1]) && !/^\d+$/.test(placeM[1].trim())) {
-      info.place = placeM[1].trim();
-      info.publisher = placeM[2].trim();
-      if (!info.year) info.year = placeM[3];
-    } else {
-      var noPlace = text.match(/(?:^|[\.。]\s*)([^,，:：]{2,40}(?:出版社|大学|学院|书局|书店|Press|University|Publishers?))\s*[:：,，]\s*((?:19|20)\d{2})/i);
-      if (noPlace) {
-        info.publisher = noPlace[1].trim();
-        if (!info.year) info.year = noPlace[2];
-      }
-    }
+    detectPublicationPlace(text, info);
     if (typeInfo && typeInfo.type === "J" && !info.year && !info.onlinePubDate) info.uncertain = true;
     return info;
   }
@@ -661,20 +736,24 @@
 
     if (parsed.rest) {
       var restStart = raw.indexOf(parsed.rest);
-      var placeColon = parsed.rest.match(/[:：]/);
-      if (parsed.restInfo && parsed.restInfo.place && placeColon && restStart >= 0) {
-        var expP = expectedColon("placeColon", lang, scheme);
-        var absP = restStart + placeColon.index;
-        var afterP = parsed.rest[placeColon.index + 1] || "";
-        if (placeColon[0] !== expP.char || (expP.spaceAfter && afterP !== " " && afterP !== "") || (!expP.spaceAfter && afterP === " ")) {
-          issues.push(issue(
-            "punct-place-colon",
-            "warn",
-            "出版地后冒号与当前标点方案不一致，期望「" + expP.char + (expP.spaceAfter ? " + 空格" : "") + "」",
-            absP,
-            absP + 1,
-            placeColon[0]
-          ));
+      if (parsed.restInfo && parsed.restInfo.place && restStart >= 0) {
+        var placeToken = parsed.restInfo.place.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        var placeColon = parsed.rest.match(new RegExp(placeToken + "\\s*[:：]"));
+        if (placeColon) {
+          var colonAt = placeColon.index + placeColon[0].length - 1;
+          var expP = expectedColon("placeColon", lang, scheme);
+          var absP = restStart + colonAt;
+          var afterP = parsed.rest[colonAt + 1] || "";
+          if (parsed.rest[colonAt] !== expP.char || (expP.spaceAfter && afterP !== " " && afterP !== "") || (!expP.spaceAfter && afterP === " ")) {
+            issues.push(issue(
+              "punct-place-colon",
+              "warn",
+              "出版地后冒号与当前标点方案不一致，期望「" + expP.char + (expP.spaceAfter ? " + 空格" : "") + "」",
+              absP,
+              absP + 1,
+              parsed.rest[colonAt]
+            ));
+          }
         }
       }
       var yearComma = parsed.rest.match(/[,，]\s*(?:19|20)\d{2}/);
@@ -967,17 +1046,18 @@
     rules = mergeRules(defaultRules("2025"), rules || {});
     var parsed = parseEntry(entry);
     var original = String(entry || "").trim();
-    if (parsed.uncertain && !parsed.type) {
+    if (!parsed.type) {
       return {
         original: original,
         suggested: original,
         changed: false,
         reviewOnly: true,
-        notes: ["解析不确定，未自动改写。请人工确认后再编辑。"]
+        notes: ["解析不确定，未自动改写。请人工确认后再编辑。全部接受默认跳过本条。"]
       };
     }
     var notes = [];
-    var number = parsed.number != null ? "[" + parsed.number + "] " : "";
+    var prefixMatch = original.match(/^(\s*(?:\[\d+\]|\d+[\.、．])\s*)/);
+    var number = prefixMatch ? prefixMatch[1] : (parsed.number != null ? "[" + parsed.number + "]" : "");
     var names = parsed.authorInfo.names.map(function (n) {
       return rewriteSurname(n, rules.westernSurnameStyle);
     });
@@ -994,12 +1074,12 @@
     if (parsed.restInfo && rules.checkPublicationPlace && parsed.type && PLACE_TYPES[parsed.type.type] && !parsed.restInfo.place) {
       notes.push("缺出版地/保存地，未自动补写，请手工编辑。");
     }
-    if (parsed.uncertain) notes.push("部分字段解析不确定，建议逐处核对 Diff。");
+    if (parsed.uncertain) notes.push("部分字段解析不确定，建议逐处核对 Diff。全部接受默认跳过本条，需单条确认。");
     return {
       original: original,
       suggested: suggested,
       changed: suggested !== original,
-      reviewOnly: false,
+      reviewOnly: !!parsed.uncertain,
       notes: notes
     };
   }

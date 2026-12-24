@@ -186,15 +186,19 @@
     it.rejected = false;
   }
 
-  function acceptItem(it) {
+  function acceptItem(it, options) {
+    options = options || {};
     if (!it.suggestion) makeSuggestion(it);
-    if (!it.suggestion || it.suggestion.reviewOnly) return;
+    if (!it.suggestion) return false;
+    if (it.suggestion.reviewOnly && !options.allowReview) return false;
+    if (it.suggestion.suggested === it.current) return false;
     it.history.push(it.current);
     it.current = it.suggestion.suggested;
     it.accepted = true;
     it.rejected = false;
     it.suggestion = null;
     recheckItem(it);
+    return true;
   }
 
   function recheckKeepingCurrent() {
@@ -242,14 +246,25 @@
     setOutputFromItems();
   });
   $("btn-accept-all").addEventListener("click", function () {
-    var pending = state.items.filter(function (it) { return !it.rejected; }).length;
-    $("confirm-all-text").textContent = "将处理 " + pending + " 条尚未拒绝的建议，并写入输出区。请确认你已看过 Diff。缺出版地等字段不会被自动编造。";
+    var pending = state.items.filter(function (it) {
+      return !it.rejected && it.suggestion && !it.suggestion.reviewOnly && it.suggestion.changed;
+    }).length;
+    var skipped = state.items.filter(function (it) {
+      return it.suggestion && it.suggestion.reviewOnly;
+    }).length;
+    $("confirm-all-text").textContent = "将处理 " + pending + " 条尚未拒绝、且非「需人工确认」的建议，并写入输出区。请确认你已看过 Diff。缺出版地等字段不会被自动编造。" +
+      (skipped ? " 另有 " + skipped + " 条解析不确定，全部接受会跳过，需单条确认。" : "");
     $("confirm-all").showModal();
   });
   $("confirm-all").addEventListener("close", function () {
     if ($("confirm-all").returnValue !== "ok") return;
     state.items.forEach(function (it) {
-      if (!it.rejected) acceptItem(it);
+      if (it.rejected) return;
+      if (it.suggestion && !it.suggestion.changed) {
+        it.suggestion = null;
+        return;
+      }
+      acceptItem(it);
     });
     renderCards();
     refreshStats();
@@ -262,7 +277,18 @@
     var it = state.items[i];
     var act = btn.getAttribute("data-act");
     if (act === "suggest") makeSuggestion(it);
-    if (act === "accept") acceptItem(it);
+    if (act === "accept") {
+      if (!it.suggestion) makeSuggestion(it);
+      if (it.suggestion && it.suggestion.reviewOnly) {
+        if (!window.confirm("该条解析不确定，确认仍要接受这条建议？")) {
+          renderCards();
+          return;
+        }
+        acceptItem(it, { allowReview: true });
+      } else {
+        acceptItem(it);
+      }
+    }
     if (act === "reject") {
       it.rejected = true;
       it.suggestion = null;
