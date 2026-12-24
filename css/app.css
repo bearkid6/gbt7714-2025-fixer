@@ -1,0 +1,72 @@
+:root {
+  --bg: #f4f1ea;
+  --paper: #fffdf8;
+  --ink: #1f2430;
+  --muted: #5c6470;
+  --line: #d9d1c3;
+  --accent: #8b2e2e;
+  --accent-2: #1f4d3a;
+  --warn: #8a5a00;
+  --review: #3d4f8a;
+  --ok: #1f4d3a;
+  --del: #9b2c2c;
+  --ins: #1d6b3a;
+  --shadow: 0 10px 30px rgba(40, 32, 20, 0.08);
+  font-family: "Source Han Sans SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+body { line-height: 1.55; }
+a { color: var(--accent); }
+.wrap { width: min(1080px, calc(100% - 32px)); margin: 0 auto; }
+.top { background: #2b2420; color: #f7f1e6; padding: 36px 0 28px; }
+.eyebrow { letter-spacing: 0.12em; text-transform: uppercase; font-size: 12px; opacity: 0.8; margin: 0 0 8px; }
+h1 { margin: 0 0 10px; font-size: clamp(26px, 4vw, 40px); line-height: 1.2; }
+.lead { margin: 0; max-width: 46em; color: #efe4d2; }
+.banner, .panel { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; margin: 18px 0; box-shadow: var(--shadow); }
+.banner { background: #fff7ea; }
+h2 { margin: 0 0 12px; font-size: 20px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--muted); }
+select, textarea, button, .file-btn { font: inherit; }
+select, textarea { width: 100%; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; color: var(--ink); }
+textarea { resize: vertical; min-height: 140px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+button, .file-btn { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+.file-btn { display: inline-flex; align-items: center; }
+.file-btn input { display: none; }
+.hint { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.text-link { font-size: 14px; }
+.result-head { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.stats { color: var(--muted); font-size: 14px; }
+.card { border: 1px solid var(--line); border-radius: 14px; padding: 14px; margin-top: 12px; background: #fff; }
+.card.review { border-color: #c5cce6; }
+.card.warn { border-color: #ead7a8; }
+.card-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.badge { display: inline-block; border-radius: 999px; padding: 2px 8px; font-size: 12px; margin-right: 6px; }
+.badge.ok { background: #e5f3ea; color: var(--ok); }
+.badge.warn { background: #fff1d6; color: var(--warn); }
+.badge.review { background: #e8ecfa; color: var(--review); }
+.badge.info { background: #eeeae3; color: var(--muted); }
+.orig, .sugg { white-space: pre-wrap; word-break: break-word; background: #faf7f1; border-radius: 10px; padding: 10px; margin: 8px 0; }
+.issues { margin: 8px 0 0; padding-left: 18px; }
+.issues li { margin: 4px 0; }
+.issues .loc { color: var(--muted); font-size: 12px; }
+.diff-block { margin: 8px 0; }
+.diff-label { font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+.diff { font-family: ui-monospace, "Sarasa Mono SC", Consolas, monospace; white-space: pre-wrap; word-break: break-word; background: #1f2430; color: #f4f1ea; border-radius: 10px; padding: 10px; }
+.diff .del { background: rgba(196, 64, 64, 0.35); color: #ffd0d0; text-decoration: line-through; }
+.diff .ins { background: rgba(46, 160, 90, 0.35); color: #d4ffd8; }
+.edit-box { width: 100%; margin-top: 8px; }
+.docs ul { padding-left: 18px; }
+.foot { color: var(--muted); padding: 8px 0 32px; font-size: 13px; }
+dialog { border: 1px solid var(--line); border-radius: 16px; padding: 18px; width: min(480px, calc(100% - 32px)); }
+dialog::backdrop { background: rgba(20, 16, 12, 0.45); }
+
+@media (max-width: 800px) {
+  .grid-3 { grid-template-columns: 1fr; }
+  .top { padding: 24px 0 20px; }
+}

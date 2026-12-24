@@ -1,0 +1,11 @@
+{
+  "name": "gbt7714-2025-fixer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GB/T 7714—2025 参考文献国标体检＋知网假 2025 一键修复（纯本地网页工具）",
+  "license": "MIT",
+  "scripts": {
+    "test": "node tests/run.mjs",
+    "start": "python3 -m http.server 8080"
+  }
+}

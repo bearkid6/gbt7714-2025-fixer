@@ -1,0 +1,16 @@
+{
+  "name": "示例：常见 2025 解读（全角化结构标点）",
+  "standard": "2025",
+  "punctuationScheme": "fullwidth-2025-common",
+  "checkPublicationPlace": true,
+  "checkJournalVolumeIssuePages": true,
+  "checkOnlineAccess": true,
+  "checkCitationDateForEb": true,
+  "authorTruncation": true,
+  "maxAuthorsListed": 3,
+  "westernSurnameStyle": "initial-cap",
+  "spaceAfterDot": true,
+  "checkNumbering": true,
+  "requireTypeTag": false,
+  "notes": "对应部分二手资料的全角解读，不是已核实的官方明文。"
+}

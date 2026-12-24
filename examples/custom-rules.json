@@ -1,0 +1,16 @@
+{
+  "name": "示例高校：按流传示例混合宽度，并检查出版地",
+  "standard": "2025",
+  "punctuationScheme": "mixed-circulated",
+  "checkPublicationPlace": true,
+  "checkJournalVolumeIssuePages": true,
+  "checkOnlineAccess": true,
+  "checkCitationDateForEb": true,
+  "authorTruncation": true,
+  "maxAuthorsListed": 3,
+  "westernSurnameStyle": "initial-cap",
+  "spaceAfterDot": true,
+  "checkNumbering": true,
+  "requireTypeTag": false,
+  "notes": "此文件只演示可覆盖字段。标点宽度存在争议，请按本校模板改 punctuationScheme。"
+}
